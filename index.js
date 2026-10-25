@@ -53,6 +53,9 @@ app.use((req, res) => {
     } else if (req.url.startsWith('/s2/')) {
         targetPort = 3000;
         cleanUrl = req.url.replace('/s2', '') || '/';
+    } else if (req.url.startsWith('/s3/')) {
+        targetPort = 4100;
+        cleanUrl = req.url.replace('/s3', '') || '/';
     }
 
     const reqId = requestIdCounter++;
