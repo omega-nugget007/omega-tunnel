@@ -28,12 +28,21 @@ wss.on('connection', (ws) => {
             const data = JSON.parse(message);
             const resInfo = pendingRequests.get(data.id);
             if (resInfo) {
-                const headers = {
-    ...(data.headers || {}),
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-    'Access-Control-Allow-Headers':
-    'Origin, X-Requested-With, Content-Type, Accept, Authorization'
+
+                const headers = { ...(data.headers || {}) };
+
+if (resInfo.prefix !== 'omegadevsite') {
+    Object.assign(headers, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+        'Access-Control-Allow-Headers':
+            'Origin, X-Requested-With, Content-Type, Accept, Authorization'
+    });
+}
+
+resInfo.res.writeHead(data.status, headers);
+resInfo.res.end(data.body ? Buffer.from(data.body, 'base64') : '');
+pendingRequests.delete(data.id);
 };
 
 resInfo.res.writeHead(data.status, headers);
@@ -52,6 +61,13 @@ resInfo.res.writeHead(data.status, headers);
 });
 
 app.use((req, res, next) => {
+    const pathPart = req.url.split('/')[1];
+
+    // Omega's backend handles its own credentialed CORS and OPTIONS requests.
+    if (pathPart === 'omegadevsite') {
+        return next();
+    }
+
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
     res.header('Access-Control-Allow-Headers', '*');
