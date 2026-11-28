@@ -49,6 +49,18 @@ resInfo.res.writeHead(data.status, headers);
     });
 });
 
+app.use((req, res, next) => {
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.header('Access-Control-Allow-Headers', '*');
+
+    if (req.method === 'OPTIONS') {
+        return res.sendStatus(204);
+    }
+
+    next();
+});
+
 app.use((req, res) => {
     if (!localClient || localClient.readyState !== 1) {
         return res.status(502).send('Tunnel fermé : le serveur local ne répond pas.');
