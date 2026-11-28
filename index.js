@@ -5,6 +5,10 @@ const http = require('http');
 const app = express();
 const server = http.createServer(app);
 
+const PORT_ROUTES = {
+    s1: 3000,
+};
+
 // Récupère toutes les requêtes sous forme de Buffer brut (brut pour le JSON, texte ou binaire)
 app.use(express.raw({ type: '*/*', limit: '100mb' }));
 
@@ -39,42 +43,45 @@ wss.on('connection', (ws) => {
 });
 
 app.use((req, res) => {
-    if (!localClient || localClient.readyState !== 1) { // 1 = OPEN
+    if (!localClient || localClient.readyState !== 1) {
         return res.status(502).send('Tunnel fermé : le serveur local ne répond pas.');
     }
 
-    let targetPort = 4000;
-    let cleanUrl = req.url;
+    const pathPart = req.url.split('/')[1];
 
-    // Routage selon le préfixe
-    if (req.url.startsWith('/s1/')) {
-        targetPort = 4000;
-        cleanUrl = req.url.replace('/s1', '') || '/';
-    } else if (req.url.startsWith('/s2/')) {
-        targetPort = 3000;
-        cleanUrl = req.url.replace('/s2', '') || '/';
-    } else if (req.url.startsWith('/s3/')) {
-        targetPort = 4100;
-        cleanUrl = req.url.replace('/s3', '') || '/';
+    const targetPort = PORT_ROUTES[pathPart];
+
+    if (!targetPort) {
+        return res.status(404).send('Préfixe inconnu');
     }
 
+    const cleanUrl =
+        req.url.replace(`/${pathPart}`, '') || '/';
+
     const reqId = requestIdCounter++;
+
     pendingRequests.set(reqId, { res });
 
-    // Conversion sécurisée du corps de la requête en base64
     let rawBody = null;
-    if (req.body && Buffer.isBuffer(req.body) && req.body.length > 0) {
+
+    if (
+        req.body &&
+        Buffer.isBuffer(req.body) &&
+        req.body.length > 0
+    ) {
         rawBody = req.body.toString('base64');
     }
 
-    localClient.send(JSON.stringify({
-        id: reqId,
-        targetPort: targetPort,
-        method: req.method,
-        url: cleanUrl,
-        headers: req.headers,
-        body: rawBody
-    }));
+    localClient.send(
+        JSON.stringify({
+            id: reqId,
+            targetPort,
+            method: req.method,
+            url: cleanUrl,
+            headers: req.headers,
+            body: rawBody
+        })
+    );
 });
 
 const PORT = process.env.PORT || 3000;
