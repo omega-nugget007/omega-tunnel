@@ -6,7 +6,7 @@ const app = express();
 const server = http.createServer(app);
 
 const PORT_ROUTES = {
-    s1: 3000,
+    cabanature: 3000,
 };
 
 // Récupère toutes les requêtes sous forme de Buffer brut (brut pour le JSON, texte ou binaire)
