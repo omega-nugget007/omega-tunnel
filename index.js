@@ -31,7 +31,8 @@ wss.on('connection', (ws) => {
     ...(data.headers || {}),
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
-    'Access-Control-Allow-Headers': '*'
+    'Access-Control-Allow-Headers':
+    'Origin, X-Requested-With, Content-Type, Accept, Authorization'
 };
 
 resInfo.res.writeHead(data.status, headers);
