@@ -27,7 +27,14 @@ wss.on('connection', (ws) => {
             const data = JSON.parse(message);
             const resInfo = pendingRequests.get(data.id);
             if (resInfo) {
-                resInfo.res.writeHead(data.status, data.headers || {});
+                const headers = {
+    ...(data.headers || {}),
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': '*'
+};
+
+resInfo.res.writeHead(data.status, headers);
                 resInfo.res.end(data.body ? Buffer.from(data.body, 'base64') : '');
                 pendingRequests.delete(data.id);
             }
